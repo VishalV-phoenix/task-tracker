@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Personal Productivity Dashboard</title>
+    
+    <!-- Meta Tags -->
+    <meta name="description" content="Personal productivity tracker">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Productivity">
+    
+    <!-- Prevent caching issues -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <!-- Single Icon -->
+    <link rel="icon" type="image/png" href="icons/icon.png">
+    <link rel="apple-touch-icon" href="icons/icon.png">
+    
+    <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- ============================================
+             HEADER - App title, stats, notifications
+             ============================================ -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-icon">⚡</span>
+                    My Dashboard
+                </h1>
+                <div class="header-actions">
+                    <span class="current-date" id="currentDate"></span>
+                    <!-- Notification Bell with Badge -->
+                    <button class="btn-icon btn-notification" id="notificationBtn" title="Notifications">
+                        <span class="icon">🔔</span>
+                        <span class="notification-badge" id="notificationBadge">0</span>
+                    </button>
+                    <!-- Settings Button -->
+                    <button class="btn-icon" id="settingsBtn" title="Settings">
+                        <span class="icon">⚙️</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Quick Stats Bar -->
+            <div class="quick-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="totalTasks">0</span>
+                    <span class="stat-label">Tasks</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="completedToday">0</span>
+                    <span class="stat-label">Done</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="overdueTasks">0</span>
+                    <span class="stat-label">Overdue</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="overallProgress">0%</span>
+                    <span class="stat-label">Progress</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ============================================
+             NOTIFICATION CENTER - Slide-down panel
+             ============================================ -->
+        <div class="notification-panel" id="notificationPanel">
+            <div class="notification-panel-header">
+                <h3>🔔 Notifications</h3>
+                <button class="btn-text" id="clearAllNotifications">Clear All</button>
+            </div>
+            <div class="notification-list" id="notificationList">
+                <!-- Notifications rendered here dynamically -->
+            </div>
+        </div>
+
+        <!-- ============================================
+             MAIN CONTENT - Dashboard cards + roadmap
+             ============================================ -->
+        <main class="main-content">
+            <!-- Dashboard Cards Grid -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>Categories</h2>
+                    <button class="btn-add-card" id="addCategoryBtn">
+                        <span>+</span> Add Category
+                    </button>
+                </div>
+                <div class="cards-grid" id="cardsGrid">
+                    <!-- Category cards rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- Long Term Roadmap Section -->
+            <section class="roadmap-section" id="roadmapSection">
+                <div class="roadmap-preview" id="roadmapPreview">
+                    <div class="roadmap-preview-content">
+                        <div class="roadmap-icon">🎯</div>
+                        <div class="roadmap-info">
+                            <h3>Long Term Goal Roadmap</h3>
+                            <p class="roadmap-goal">Goal: <span id="finalGoalText">Bioinformatics</span></p>
+                            <div class="roadmap-mini-progress">
+                                <div class="mini-progress-bar">
+                                    <div class="mini-progress-fill" id="roadmapProgressFill"></div>
+                                </div>
+                                <span class="mini-progress-text" id="roadmapProgressText">0%</span>
+                            </div>
+                        </div>
+                        <button class="btn-expand" id="expandRoadmapBtn">
+                            <span class="expand-icon">▼</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="roadmap-expanded" id="roadmapExpanded"></div>
+            </section>
+        </main>
+
+        <!-- ============================================
+             TASK BOARD MODAL - Kanban board view
+             ============================================ -->
+        <div class="modal" id="taskBoardModal">
+            <div class="modal-content modal-fullscreen">
+                <div class="modal-header">
+                    <button class="btn-back" id="closeTaskBoard"><span>←</span></button>
+                    <h2 class="modal-title" id="taskBoardTitle">Category Tasks</h2>
+                    <button class="btn-icon" id="editCategoryBtn"><span>✏️</span></button>
+                </div>
+                
+                <!-- Selection Mode Header (hidden by default) -->
+                <div class="selection-header hidden" id="selectionHeader">
+                    <button class="btn-text" id="cancelSelection">✕ Cancel</button>
+                    <span class="selection-count" id="selectionCount">0 selected</span>
+                    <button class="btn-text" id="selectAllTasks">☐ All</button>
+                </div>
+
+                <div class="task-board-content">
+                    <div class="kanban-board" id="kanbanBoard">
+                        <!-- To Do Column -->
+                        <div class="kanban-column" data-status="todo">
+                            <div class="column-header">
+                                <h3>📋 To Do</h3>
+                                <span class="task-count" id="todoCount">0</span>
+                            </div>
+                            <div class="column-tasks" id="todoTasks"></div>
+                        </div>
+                        <!-- In Progress Column -->
+                        <div class="kanban-column" data-status="inProgress">
+                            <div class="column-header">
+                                <h3>🔄 In Progress</h3>
+                                <span class="task-count" id="inProgressCount">0</span>
+                            </div>
+                            <div class="column-tasks" id="inProgressTasks"></div>
+                        </div>
+                        <!-- Completed Column -->
+                        <div class="kanban-column" data-status="completed">
+                            <div class="column-header">
+                                <h3>✅ Completed</h3>
+                                <span class="task-count" id="completedCount">0</span>
+                            </div>
+                            <div class="column-tasks" id="completedTasks"></div>
+                            <!-- Archive Access Button -->
+                            <button class="btn-archive-access" id="viewArchiveBtn">
+                                📦 View Archive (<span id="archiveCount">0</span>)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bulk Action Bar (hidden by default) -->
+                <div class="bulk-action-bar hidden" id="bulkActionBar">
+                    <div class="bulk-actions-row">
+                        <span class="bulk-label">Move to:</span>
+                        <button class="btn-bulk" data-action="todo">📋 To Do</button>
+                        <button class="btn-bulk" data-action="inProgress">🔄 Progress</button>
+                        <button class="btn-bulk" data-action="completed">✅ Done</button>
+                    </div>
+                    <div class="bulk-actions-row">
+                        <button class="btn-bulk btn-bulk-date" data-action="setDate">📅 Set Due Date</button>
+                        <button class="btn-bulk btn-bulk-delete" data-action="delete">🗑️ Delete</button>
+                    </div>
+                </div>
+
+                <!-- FAB (hidden during selection mode) -->
+                <button class="fab" id="addTaskFab"><span>+</span></button>
+            </div>
+        </div>
+
+        <!-- ============================================
+             TASK DETAIL MODAL - Create/Edit task
+             ============================================ -->
+        <div class="modal" id="taskDetailModal">
+            <div class="modal-content modal-large">
+                <div class="modal-header">
+                    <button class="btn-back" id="closeTaskDetail"><span>←</span></button>
+                    <h2 class="modal-title">Task Details</h2>
+                    <button class="btn-icon btn-delete" id="deleteTaskBtn"><span>🗑️</span></button>
+                </div>
+                <div class="modal-body">
+                    <form id="taskForm">
+                        <input type="hidden" id="taskId">
+                        <input type="hidden" id="taskCategoryId">
+                        
+                        <!-- Task Title -->
+                        <div class="form-group">
+                            <label for="taskTitle">Task Title</label>
+                            <input type="text" id="taskTitle" placeholder="Enter task title" required>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="form-group">
+                            <label for="taskDescription">Description</label>
+                            <textarea id="taskDescription" placeholder="Optional description" rows="2"></textarea>
+                        </div>
+                        
+                        <!-- Status + Estimated Duration -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="taskStatus">Status</label>
+                                <select id="taskStatus">
+                                    <option value="todo">To Do</option>
+                                    <option value="inProgress">In Progress</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="taskDuration">Est. Duration</label>
+                                <input type="text" id="taskDuration" placeholder="e.g., 2 hours">
+                            </div>
+                        </div>
+                        
+                        <!-- Due Date + Notification -->
+                        <div class="form-group">
+                            <label>Due Date & Notification</label>
+                            <div class="due-date-row">
+                                <input type="date" id="taskDueDate" class="due-date-input">
+                                <input type="time" id="taskDueTime" class="due-time-input">
+                            </div>
+                            <div class="notify-row">
+                                <label class="notify-label">
+                                    <span>🔔 Notify</span>
+                                    <input type="number" id="taskNotifyBefore" min="0.5" step="0.5" placeholder="3" class="notify-input">
+                                    <span>hours before</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Links Section -->
+                        <div class="links-section">
+                            <div class="links-header">
+                                <label>🔗 Links (<span id="linkCount">0</span>/10)</label>
+                                <button type="button" class="btn-small" id="addLinkBtn">+ Add Link</button>
+                            </div>
+                            <div class="links-list" id="linksList">
+                                <!-- Links rendered here -->
+                            </div>
+                        </div>
+                        
+                        <!-- Linked Tasks (multi-select) -->
+                        <div class="form-group">
+                            <label>Link to Other Tasks</label>
+                            <p class="form-hint">Progress includes linked task subtasks</p>
+                            <div class="linked-tasks-select" id="linkedTasksSelect">
+                                <!-- Task checkboxes rendered here -->
+                            </div>
+                        </div>
+
+                        <!-- Subtasks Section -->
+                        <div class="subtasks-section">
+                            <div class="subtasks-header">
+                                <label>Subtasks</label>
+                                <button type="button" class="btn-small" id="addSubtaskBtn">+ Add</button>
+                            </div>
+                            <div class="subtasks-list" id="subtasksList"></div>
+                            <div class="task-progress">
+                                <div class="progress-info">
+                                    <span class="progress-label">Task Progress</span>
+                                    <span class="progress-text" id="taskProgressText">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="taskProgressFill"></div>
+                                </div>
+                                <p class="progress-hint" id="progressHint"></p>
+                            </div>
+                        </div>
+                        
+                        <!-- Form Buttons -->
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" id="cancelTaskBtn">Cancel</button>
+                            <button type="submit" class="btn-primary">Save Task</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             ADD LINK SUB-MODAL - Appears over task form
+             ============================================ -->
+        <div class="modal" id="addLinkModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title">Add Link</h2>
+                    <button class="btn-close" id="closeAddLinkModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form id="addLinkForm">
+                        <div class="form-group">
+                            <label for="linkLabel">Label</label>
+                            <input type="text" id="linkLabel" placeholder="e.g., Lecture Video" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="linkUrl">URL</label>
+                            <input type="url" id="linkUrl" placeholder="https://..." required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" id="cancelAddLink">Cancel</button>
+                            <button type="submit" class="btn-primary">Add Link</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             SIMPLE NOTES MODAL - For notes-type categories
+             ============================================ -->
+        <div class="modal" id="notesModal">
+            <div class="modal-content modal-fullscreen">
+                <div class="modal-header">
+                    <button class="btn-back" id="closeNotesModal"><span>←</span></button>
+                    <h2 class="modal-title" id="notesModalTitle">Notes</h2>
+                    <button class="btn-icon" id="editNotesCategoryBtn"><span>✏️</span></button>
+                </div>
+                <div class="notes-content">
+                    <div class="notes-list" id="notesList"></div>
+                </div>
+                <button class="fab" id="addNoteFab"><span>+</span></button>
+            </div>
+        </div>
+
+        <!-- ============================================
+             NOTE DETAIL MODAL
+             ============================================ -->
+        <div class="modal" id="noteDetailModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="noteDetailTitle">Add Note</h2>
+                    <button class="btn-close" id="closeNoteDetailModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form id="noteForm">
+                        <input type="hidden" id="noteId">
+                        <input type="hidden" id="noteCategoryId">
+                        <div class="form-group">
+                            <label for="noteTitle">Note Title</label>
+                            <input type="text" id="noteTitle" placeholder="Enter note title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="noteContent">Note Content (Optional)</label>
+                            <textarea id="noteContent" placeholder="Additional details..." rows="4"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary btn-danger" id="deleteNoteBtn">Delete</button>
+                            <button type="submit" class="btn-primary">Save Note</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             CATEGORY EDIT MODAL
+             ============================================ -->
+        <div class="modal" id="categoryModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="categoryModalTitle">Add Category</h2>
+                    <button class="btn-close" id="closeCategoryModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoryForm">
+                        <input type="hidden" id="categoryId">
+                        <div class="form-group">
+                            <label for="categoryName">Category Name</label>
+                            <input type="text" id="categoryName" placeholder="Enter category name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="categoryIcon">Icon (Emoji)</label>
+                            <input type="text" id="categoryIcon" placeholder="e.g., 📚" maxlength="4">
+                        </div>
+                        <div class="form-group">
+                            <label for="categoryColor">Color</label>
+                            <div class="color-picker">
+                                <input type="color" id="categoryColor" value="#4F46E5">
+                                <span class="color-preview" id="colorPreview"></span>
+                            </div>
+                        </div>
+                        <!-- Category Type Selection -->
+                        <div class="form-group">
+                            <label>Category Type</label>
+                            <div class="category-type-selector">
+                                <label class="type-option">
+                                    <input type="radio" name="categoryType" value="kanban" checked>
+                                    <div class="type-option-content">
+                                        <span class="type-icon">📋</span>
+                                        <div class="type-info">
+                                            <strong>Kanban Board</strong>
+                                            <small>Full task management with columns</small>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="type-option">
+                                    <input type="radio" name="categoryType" value="notes">
+                                    <div class="type-option-content">
+                                        <span class="type-icon">📝</span>
+                                        <div class="type-info">
+                                            <strong>Simple Notes</strong>
+                                            <small>Quick checklist with notes</small>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary btn-danger" id="deleteCategoryBtn">Delete</button>
+                            <button type="submit" class="btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             ROADMAP CHECKPOINT MODAL
+             ============================================ -->
+        <div class="modal" id="checkpointModal">
+            <div class="modal-content modal-medium">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="checkpointModalTitle">Edit Checkpoint</h2>
+                    <button class="btn-close" id="closeCheckpointModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <form id="checkpointForm">
+                        <input type="hidden" id="checkpointId">
+                        <div class="form-group">
+                            <label for="checkpointTitle">Checkpoint Title</label>
+                            <input type="text" id="checkpointTitle" placeholder="Enter checkpoint title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="checkpointDescription">Description</label>
+                            <textarea id="checkpointDescription" placeholder="What does this milestone involve?" rows="2"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="checkpointNotes">Notes</label>
+                            <textarea id="checkpointNotes" placeholder="Additional notes..." rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Linked Tasks</label>
+                            <div class="linked-tasks-list" id="checkpointLinkedTasks"></div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary btn-danger" id="deleteCheckpointBtn">Delete</button>
+                            <button type="submit" class="btn-primary">Save Checkpoint</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             ARCHIVE VIEWER MODAL
+             ============================================ -->
+        <div class="modal" id="archiveModal">
+            <div class="modal-content modal-fullscreen">
+                <div class="modal-header">
+                    <button class="btn-back" id="closeArchiveModal"><span>←</span></button>
+                    <h2 class="modal-title">📦 Archive</h2>
+                    <button class="btn-icon" id="archiveSettingsBtn"><span>⚙️</span></button>
+                </div>
+                <div class="archive-content">
+                    <!-- Search and Filter -->
+                    <div class="archive-filters">
+                        <input type="text" id="archiveSearch" placeholder="🔍 Search archived tasks..." class="archive-search-input">
+                        <select id="archiveSort">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="name">By Name</option>
+                        </select>
+                    </div>
+                    <!-- Archive List -->
+                    <div class="archive-list" id="archiveList">
+                        <!-- Archived tasks rendered here grouped by month -->
+                    </div>
+                    <!-- Bulk Delete Button -->
+                    <div class="archive-bulk-actions" id="archiveBulkActions">
+                        <button class="btn-secondary btn-danger" id="deleteOldArchives">
+                            🗑️ Delete Older Than...
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             BULK DUE DATE MODAL
+             ============================================ -->
+        <div class="modal" id="bulkDueDateModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title">📅 Set Due Date</h2>
+                    <button class="btn-close" id="closeBulkDueDateModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <p class="form-hint" id="bulkDueDateHint">Set due date for 3 tasks</p>
+                    <div class="form-group">
+                        <label>Date & Time</label>
+                        <div class="due-date-row">
+                            <input type="date" id="bulkDueDate" class="due-date-input">
+                            <input type="time" id="bulkDueTime" class="due-time-input">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Notify Before</label>
+                        <div class="notify-row">
+                            <input type="number" id="bulkNotifyBefore" min="0.5" step="0.5" placeholder="3" class="notify-input" style="width:80px;">
+                            <span>hours before</span>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="cancelBulkDueDate">Cancel</button>
+                        <button type="button" class="btn-primary" id="confirmBulkDueDate">Set Due Date</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             DELETE OLD ARCHIVES MODAL
+             ============================================ -->
+        <div class="modal" id="deleteOldArchivesModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title">🗑️ Delete Old Archives</h2>
+                    <button class="btn-close" id="closeDeleteOldArchivesModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <p class="form-hint">Delete archived tasks older than:</p>
+                    <div class="form-group">
+                        <select id="deleteOlderThan">
+                            <option value="30">1 Month</option>
+                            <option value="90" selected>3 Months</option>
+                            <option value="180">6 Months</option>
+                            <option value="365">1 Year</option>
+                        </select>
+                    </div>
+                    <p class="delete-count" id="deleteOldCount">0 tasks will be deleted</p>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="cancelDeleteOld">Cancel</button>
+                        <button type="button" class="btn-primary btn-danger" id="confirmDeleteOld">Delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             SETTINGS MODAL
+             ============================================ -->
+        <div class="modal" id="settingsModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title">Settings</h2>
+                    <button class="btn-close" id="closeSettingsModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <!-- General Settings -->
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">General</h3>
+                        <div class="settings-group">
+                            <label>Final Goal</label>
+                            <input type="text" id="settingsFinalGoal" placeholder="Your ultimate goal">
+                        </div>
+                        <div class="settings-group">
+                            <label>Theme</label>
+                            <select id="settingsTheme">
+                                <option value="light">Light</option>
+                                <option value="dark">Dark</option>
+                                <option value="auto">Auto</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Notification Settings -->
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">🔔 Notifications</h3>
+                        <div class="settings-group">
+                            <label>Browser Notifications</label>
+                            <div class="settings-toggle-row">
+                                <select id="settingsNotifications">
+                                    <option value="true">Enabled</option>
+                                    <option value="false">Disabled</option>
+                                </select>
+                                <button class="btn-small" id="requestNotifPermission">Request Permission</button>
+                            </div>
+                        </div>
+                        <div class="settings-group">
+                            <label>Default Notify Before (hours)</label>
+                            <input type="number" id="settingsDefaultNotify" min="0.5" step="0.5" placeholder="3">
+                        </div>
+                    </div>
+
+                    <!-- Tasks Settings -->
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">📋 Tasks</h3>
+                        <div class="settings-group">
+                            <label>Auto-Archive Completed After (days)</label>
+                            <input type="number" id="settingsArchiveDays" min="1" max="365" placeholder="7">
+                        </div>
+                    </div>
+
+                    <!-- Data Management -->
+                    <div class="settings-section">
+                        <h3 class="settings-section-title">📦 Data Management</h3>
+                        <div class="settings-group">
+                            <label>Export Your Data</label>
+                            <p class="settings-description">Save a backup or create a progress report</p>
+                            <div class="settings-button-group">
+                                <button class="btn-settings" id="exportJSONBtn">
+                                    <span class="btn-settings-icon">💾</span>
+                                    <span class="btn-settings-text">
+                                        <strong>Export JSON</strong>
+                                        <small>Backup file (can be imported)</small>
+                                    </span>
+                                </button>
+                                <button class="btn-settings" id="exportPDFBtn">
+                                    <span class="btn-settings-icon">📄</span>
+                                    <span class="btn-settings-text">
+                                        <strong>Export PDF</strong>
+                                        <small>Progress report (printable)</small>
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="settings-group">
+                            <label>Import Data</label>
+                            <p class="settings-description">Restore from a previous backup</p>
+                            <div class="settings-button-group">
+                                <button class="btn-settings" id="importJSONBtn">
+                                    <span class="btn-settings-icon">📥</span>
+                                    <span class="btn-settings-text">
+                                        <strong>Import JSON</strong>
+                                        <small>Restore from backup file</small>
+                                    </span>
+                                </button>
+                            </div>
+                            <input type="file" id="importFileInput" accept=".json" style="display: none;">
+                        </div>
+                        <div class="settings-group">
+                            <label>Archive</label>
+                            <button class="btn-settings" id="viewArchiveFromSettings">
+                                <span class="btn-settings-icon">📦</span>
+                                <span class="btn-settings-text">
+                                    <strong>View Archive</strong>
+                                    <small>Browse completed tasks</small>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    <div class="settings-section settings-danger">
+                        <h3 class="settings-section-title">⚠️ Danger Zone</h3>
+                        <div class="settings-group">
+                            <button class="btn-secondary btn-danger btn-full" id="resetDataBtn">
+                                🗑️ Reset All Data
+                            </button>
+                            <p class="settings-warning">This will delete everything permanently!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             IMPORT CONFIRMATION MODAL
+             ============================================ -->
+        <div class="modal" id="importConfirmModal">
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h2 class="modal-title">⚠️ Import Data</h2>
+                    <button class="btn-close" id="closeImportConfirmModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="import-preview" id="importPreview"></div>
+                    <div class="import-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="importMerge">
+                            <span>Merge with existing data</span>
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="cancelImportBtn">Cancel</button>
+                        <button type="button" class="btn-primary" id="confirmImportBtn">Import Data</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================
+             TOAST NOTIFICATION
+             ============================================ -->
+        <div class="toast" id="toast">
+            <span class="toast-message" id="toastMessage"></span>
+        </div>
+    </div>
+
+    <!-- ============================================
+         SCRIPTS - Loaded in dependency order
+         ============================================ -->
+    <script src="js/app.js?v=3"></script>
+    <script src="js/notifications.js?v=3"></script>
+    <script src="js/archive.js?v=3"></script>
+    <script src="js/dashboard.js?v=3"></script>
+    <script src="js/tasks.js?v=3"></script>
+    <script src="js/roadmap.js?v=3"></script>
+
+   <!-- Module load verification - safe version -->
+    <script>
+    window.addEventListener('load', function() {
+        const modules = {
+            'App': typeof App !== 'undefined',
+            'Notifications': typeof Notifications !== 'undefined',
+            'Archive': typeof Archive !== 'undefined',
+            'Dashboard': typeof Dashboard !== 'undefined',
+            'Tasks': typeof Tasks !== 'undefined',
+            'Roadmap': typeof Roadmap !== 'undefined'
+        };
+        const allLoaded = Object.values(modules).every(v => v);
+        if (!allLoaded) {
+            console.error('Module load failure:', modules);
+            // Only show warning, do NOT auto-reload
+            // This prevents infinite reload loops
+            const missing = Object.keys(modules).filter(k => !modules[k]);
+            console.warn('Missing modules:', missing.join(', '));
+            console.warn('Check if all JS files exist in the js/ folder');
+        } else {
+            console.log('✅ All modules loaded successfully');
+        }
+    });
+    </script>
+</body>
+</html>
